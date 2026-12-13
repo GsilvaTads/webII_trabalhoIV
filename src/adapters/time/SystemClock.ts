@@ -1,0 +1,11 @@
+import type { Clock } from '../../application/ports/Clock.js';
+
+export class SystemClock implements Clock {
+  now(): Date {
+    return new Date();
+  }
+
+  nowSeconds(): number {
+    return Math.floor(Date.now() / 1000);
+  }
+}

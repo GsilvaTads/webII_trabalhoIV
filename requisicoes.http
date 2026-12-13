@@ -1,0 +1,84 @@
+@baseUrl = http://localhost:3009
+@email = gustavo@ifrs.edu.br
+@password = Senha123
+
+### PASSO 1A Cadastrar usuario com senha
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Gustavo",
+  "email": "{{email}}",
+  "password": "{{password}}"
+
+}
+
+### Listar usuários cadastrados (GET /users)
+GET {{baseUrl}}/users
+
+### PASSO 1B - Verificar usuario (Code do cadasto)
+POST {{baseUrl}}/users/verify
+Content-Type: application/json
+
+{
+  "email": "gustavo@ifrs.edu.br",
+  "code": "353369"
+}
+
+
+
+### PASSO 1C - Login 1a (gera challengeId e salva desafio no Redis com TTL de 60s)
+# @name loginStep1
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+
+### PASSO 1D - Login 2a etapa (troque CHALLENGE_ID e CODE; consome com GETDEL e cria sessao)
+# @name loginStep2
+POST {{baseUrl}}/auth/2fa/verify
+Content-Type: application/json
+
+{
+  "challengeId": "6f08f776-07a5-4864-a495-ef0b78802d0",
+  "code": "235198"
+}
+
+
+
+### PASSO 1E - Rota protegida /me (troque TOKEN pelo token retornado no PASSO 1D)
+GET {{baseUrl}}/me
+## 
+Authorization: Bearer 6f08f776-07a5-4864-a495-ef0b78802d
+
+
+### PASSO 2 - Reuso do mesmo codigo (repitindo POST /auth/2fa/verify, volta 401)
+POST {{baseUrl}}/auth/2fa/verify
+Content-Type: application/json
+
+{
+  "challengeId": "6f08f776-07a5-4864-a495-ef0b78802d",
+  "code": "235198"
+}
+
+
+### PASSO 3A - Erro de formato no Zod (codigo com letras ->  retorna 400 antes do caso de uso)
+POST {{baseUrl}}/auth/2fa/verify
+Content-Type: application/json
+
+{
+  "challengeId": "6f08f776-07a5-4864-a495-ef0b78802",
+  "code": "12ab56"
+}
+
+### PASSO 3B - Erro de formato na query do historico (pageSize acima do limite -> deve dar 400)
+GET {{baseUrl}}/auth/attempts?page=1&pageSize=999
+
+
+### PASSO 4 - Consultar historico de tentativas (CQRS leitura)
+GET {{baseUrl}}/auth/attempts?email={{email}}&page=1&pageSize=10
